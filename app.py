@@ -277,11 +277,17 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# Session additions are available during the current app session. Streamlit
+# Community Cloud's local filesystem is not durable, so users can download
+# the updated JSON and commit it to GitHub for permanent storage.
+if "manual_sources" not in st.session_state:
+    st.session_state["manual_sources"] = []
+
 with st.sidebar:
     st.title("SehatLens AI")
     page = st.radio(
         "Choose a module",
-        ["Home", "ReportSamajh", "SehatCheck", "About & Safety"],
+        ["Home", "ReportSamajh", "SehatCheck", "Manage Knowledge Base", "About & Safety"],
     )
     language = st.selectbox("Explanation language", ["English", "Urdu", "Sindhi"])
     st.divider()
@@ -408,7 +414,7 @@ elif page == "SehatCheck":
         placeholder="Paste a health message or claim here...",
     )
 
-    sources = load_sources()
+    sources = load_sources() + st.session_state.get("manual_sources", [])
     st.caption(f"Reviewed local knowledge-base entries loaded: {len(sources)}")
     if st.button("Check this claim", type="primary", use_container_width=True):
         if not claim.strip():
@@ -483,6 +489,71 @@ elif page == "SehatCheck":
             file_name="sehatlens_factcheck.txt",
             mime="text/plain",
         )
+
+# ---------- Manual knowledge-base management ----------
+elif page == "Manage Knowledge Base":
+    st.subheader("📚 Manage Knowledge Base")
+    st.write(
+        "Add a reviewed health-information excerpt manually. Use information from "
+        "reliable health authorities, verify the original page, and do not add "
+        "unverified medical claims."
+    )
+    with st.form("manual_source_form", clear_on_submit=True):
+        source_id = st.text_input("Source ID", placeholder="e.g. WHO002")
+        title = st.text_input("Source title", placeholder="Title of the health information page")
+        organization = st.text_input("Publishing organization", placeholder="e.g. World Health Organization")
+        url = st.text_input("Original source URL", placeholder="https://...")
+        topics_text = st.text_input("Topics / keywords (comma-separated)", placeholder="cough, cold, hydration")
+        excerpt = st.text_area("Reviewed excerpt", height=160, placeholder="Write a short, accurate summary or excerpt from the source...")
+        confirmed = st.checkbox("I have checked this information against the original source.")
+        submitted = st.form_submit_button("Add knowledge-base entry", type="primary")
+
+    if submitted:
+        clean_url = url.strip()
+        parsed = urlparse(clean_url)
+        if not all([source_id.strip(), title.strip(), organization.strip(), clean_url, excerpt.strip()]):
+            st.error("Please complete Source ID, title, organization, URL and excerpt.")
+        elif parsed.scheme not in ("http", "https") or not parsed.netloc:
+            st.error("Please enter a valid http:// or https:// source URL.")
+        elif not confirmed:
+            st.error("Please confirm that you checked the original source before adding it.")
+        else:
+            existing = load_sources() + st.session_state.get("manual_sources", [])
+            if any(str(item.get("id", "")).strip().lower() == source_id.strip().lower() for item in existing):
+                st.error("That Source ID already exists. Please use a unique ID.")
+            else:
+                entry = {
+                    "id": source_id.strip(),
+                    "title": title.strip(),
+                    "organization": organization.strip(),
+                    "url": clean_url,
+                    "topics": [x.strip() for x in topics_text.split(",") if x.strip()],
+                    "excerpt": excerpt.strip(),
+                }
+                st.session_state["manual_sources"].append(entry)
+                st.success("Entry added for this app session.")
+
+    base_entries = load_sources()
+    session_entries = st.session_state.get("manual_sources", [])
+    all_entries = base_entries + session_entries
+    st.metric("Total entries available in this session", len(all_entries))
+    if all_entries:
+        for item in all_entries:
+            st.markdown(f"**{item.get('id', 'No ID')} — {item.get('title', 'Untitled')}**")
+            st.caption(f"{item.get('organization', '')} · {item.get('url', '')}")
+    st.download_button(
+        "Download knowledge base as JSON",
+        data=json.dumps(all_entries, ensure_ascii=False, indent=2),
+        file_name="health_sources.json",
+        mime="application/json",
+        use_container_width=True,
+    )
+    st.info(
+        "Persistence note: entries added here are held in Streamlit session memory, "
+        "not permanently written to GitHub. Download the JSON and replace "
+        "data/health_sources.json in your GitHub repository to keep them across "
+        "restarts and future sessions. The entries are then loaded automatically."
+    )
 
 # ---------- About ----------
 elif page == "About & Safety":
