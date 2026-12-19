@@ -1,1 +1,86 @@
-
+[
+  {
+    "id": "NHS-COLD-001",
+    "title": "Common cold",
+    "organization": "NHS",
+    "url": "https://www.nhs.uk/conditions/common-cold/",
+    "topics": [
+      "common cold",
+      "cough",
+      "runny nose",
+      "sore throat",
+      "viral infection"
+    ],
+    "excerpt": "The common cold is a viral infection affecting the nose and throat. Symptoms often include a runny or blocked nose, sneezing, sore throat and cough. Most people recover without specific treatment. This source describes common symptoms and self-care; it does not establish that a particular home remedy cures a cold."
+  },
+  {
+    "id": "CDC-ANTIBIOTICS-001",
+    "title": "Antibiotics and viral infections",
+    "organization": "US Centers for Disease Control and Prevention (CDC)",
+    "url": "https://www.cdc.gov/antibiotic-use/about/index.html",
+    "topics": [
+      "antibiotics",
+      "viral infection",
+      "cold",
+      "flu",
+      "cough",
+      "antimicrobial resistance"
+    ],
+    "excerpt": "Antibiotics treat certain bacterial infections and do not work against viruses such as those that cause colds and flu. Using antibiotics when they are not needed can cause harm and contribute to antibiotic resistance. Whether an antibiotic is appropriate depends on clinical assessment."
+  },
+  {
+    "id": "WHO-WATER-001",
+    "title": "Drinking-water",
+    "organization": "World Health Organization (WHO)",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/drinking-water",
+    "topics": [
+      "water",
+      "drinking water",
+      "hydration",
+      "safe water"
+    ],
+    "excerpt": "Safe and sufficient drinking-water is important for health. This fact sheet discusses drinking-water safety and health risks from contaminated water. It does not claim that drinking extra water cures a cough or other infection."
+  },
+  {
+    "id": "NHS-COUGH-001",
+    "title": "Cough",
+    "organization": "NHS",
+    "url": "https://www.nhs.uk/conditions/cough/",
+    "topics": [
+      "cough",
+      "honey",
+      "lemon",
+      "cold",
+      "respiratory symptoms"
+    ],
+    "excerpt": "A cough can have several causes, including a cold or flu. Many coughs improve on their own. The NHS describes self-care options and when to seek medical advice. A source about cough care should not be interpreted as proof that lemon water cures the underlying cause."
+  },
+  {
+    "id": "MEDLINEPLUS-LAB-001",
+    "title": "How to understand laboratory test results",
+    "organization": "MedlinePlus, US National Library of Medicine",
+    "url": "https://medlineplus.gov/lab-tests/",
+    "topics": [
+      "laboratory test",
+      "lab report",
+      "reference range",
+      "blood test",
+      "results"
+    ],
+    "excerpt": "Laboratory tests can help assess health, but a test result alone does not provide a complete picture of a person's health. Results may be interpreted using the laboratory's reference range and in the context of symptoms, medical history and other findings. Reference ranges can vary between laboratories."
+  },
+  {
+    "id": "CDC-FLU-001",
+    "title": "About influenza",
+    "organization": "US Centers for Disease Control and Prevention (CDC)",
+    "url": "https://www.cdc.gov/flu/about/index.html",
+    "topics": [
+      "influenza",
+      "flu",
+      "fever",
+      "cough",
+      "viral infection"
+    ],
+    "excerpt": "Influenza (flu) is a contagious respiratory illness caused by influenza viruses. Symptoms can include fever, cough, sore throat, runny or stuffy nose, muscle aches and fatigue. Symptoms alone may not reliably distinguish flu from other respiratory illnesses."
+  }
+]
