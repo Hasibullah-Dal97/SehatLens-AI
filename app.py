@@ -3,8 +3,10 @@ import re
 import os
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
+from ddgs import DDGS
 import streamlit as st
 from pypdf import PdfReader
 
@@ -115,6 +117,16 @@ def extract_pdf_text(uploaded_file) -> str:
     return "\n".join(pages).strip()
 
 
+def extract_uploaded_report(uploaded_file) -> str:
+    """Read a text file or extract selectable text from a PDF."""
+    suffix = Path(uploaded_file.name).suffix.lower()
+    if suffix == ".txt":
+        return uploaded_file.getvalue().decode("utf-8", errors="replace").strip()
+    if suffix == ".pdf":
+        return extract_pdf_text(uploaded_file)
+    raise ValueError("Please upload a PDF or TXT file.")
+
+
 def load_sources() -> list[dict[str, Any]]:
     if not SOURCES_FILE.exists():
         return []
@@ -153,6 +165,47 @@ def retrieve_sources(claim: str, sources: list[dict[str, Any]], limit: int = 4):
             ranked.append((overlap, source))
     ranked.sort(key=lambda item: item[0], reverse=True)
     return [item[1] for item in ranked[:limit]]
+
+
+TRUSTED_DOMAINS = (
+    "who.int", "medlineplus.gov", "cdc.gov", "nih.gov",
+    "nhs.uk", "healthdirect.gov.au", "pubmed.ncbi.nlm.nih.gov",
+)
+
+
+def search_trusted_web(claim: str, limit: int = 5) -> list[dict[str, Any]]:
+    """Search public web results, keeping only a small allowlist of health authorities.
+
+    Search snippets are leads, not full article text or clinical proof. The UI
+    labels them clearly and links users to the original pages for verification.
+    """
+    site_filter = " OR ".join(f"site:{domain}" for domain in TRUSTED_DOMAINS)
+    query = f"{claim} ({site_filter})"
+    found = []
+    try:
+        with DDGS() as ddgs:
+            results = ddgs.text(query, max_results=limit)
+            for item in results:
+                url = str(item.get("href", "")).strip()
+                host = (urlparse(url).hostname or "").lower()
+                if not any(host == d or host.endswith("." + d) for d in TRUSTED_DOMAINS):
+                    continue
+                title = str(item.get("title", "")).strip()
+                excerpt = str(item.get("body", "")).strip()
+                if not url or not excerpt:
+                    continue
+                found.append({
+                    "title": title or "Health information page",
+                    "organization": host,
+                    "url": url,
+                    "excerpt": excerpt,
+                    "topics": [],
+                    "evidence_type": "live search snippet",
+                })
+    except Exception:
+        # Do not silently treat a failed web search as evidence.
+        return []
+    return found
 
 
 # ---------- AI prompts ----------
@@ -280,7 +333,9 @@ elif page == "ReportSamajh":
         "This prototype does not perform OCR on scanned images."
     )
 
-    uploaded = st.file_uploader("Upload a PDF report", type=["pdf"], key="report_pdf")
+    uploaded = st.file_uploader(
+        "Upload a PDF or TXT report", type=["pdf", "txt"], key="report_pdf"
+    )
     pasted_text = st.text_area(
         "Or paste report text here",
         height=190,
@@ -289,22 +344,24 @@ elif page == "ReportSamajh":
 
     if uploaded is not None:
         try:
-            extracted = extract_pdf_text(uploaded)
+            extracted = extract_uploaded_report(uploaded)
             if extracted:
-                st.success("PDF text extracted. Review it before analysis.")
+                st.success(f"Text extracted from {uploaded.name}. Review it before analysis.")
                 pasted_text = st.text_area(
                     "Extracted text (editable)",
                     value=extracted[:18000],
                     height=220,
                     key="extracted_report_text",
                 )
-            else:
+            elif Path(uploaded.name).suffix.lower() == ".pdf":
                 st.warning(
                     "No selectable text was found. This may be a scanned PDF. "
                     "For this MVP, paste the report text manually."
                 )
+            else:
+                st.warning("The text file is empty. Paste report text manually.")
         except Exception:
-            st.error("The PDF could not be read. Try another PDF or paste its text.")
+            st.error("The file could not be read. Try a valid PDF/TXT file or paste its text.")
 
     if st.button("Explain my report", type="primary", use_container_width=True):
         if not pasted_text.strip():
@@ -341,8 +398,9 @@ elif page == "ReportSamajh":
 elif page == "SehatCheck":
     st.subheader("🔎 SehatCheck – Verify a health claim")
     st.write(
-        "Paste a health-related statement. The app searches your reviewed local "
-        "knowledge base and asks AI to compare the claim with the retrieved excerpts."
+        "Paste a health-related statement. SehatCheck searches your reviewed local "
+        "knowledge base and the public web for pages from selected health authorities. "
+        "It sends only retrieved excerpts/snippets to the AI for a cautious comparison."
     )
     claim = st.text_area(
         "What health claim would you like to check?",
@@ -351,16 +409,29 @@ elif page == "SehatCheck":
     )
 
     sources = load_sources()
-    st.caption(f"Knowledge base entries loaded: {len(sources)}")
+    st.caption(f"Reviewed local knowledge-base entries loaded: {len(sources)}")
     if st.button("Check this claim", type="primary", use_container_width=True):
         if not claim.strip():
             st.warning("Please enter a claim first.")
         elif len(claim) > 4000:
             st.warning("Please shorten the claim to 4,000 characters or less.")
         else:
-            matched_sources = retrieve_sources(claim, sources)
+            with st.spinner("Searching reviewed sources and selected health-authority websites..."):
+                local_matches = retrieve_sources(claim, sources)
+                online_matches = search_trusted_web(claim, limit=5)
+                # Prefer local reviewed excerpts, then add online results without duplicate URLs.
+                seen_urls = {str(x.get("url", "")).rstrip("/") for x in local_matches}
+                matched_sources = list(local_matches)
+                for item in online_matches:
+                    normalized = str(item.get("url", "")).rstrip("/")
+                    if normalized not in seen_urls:
+                        matched_sources.append(item)
+                        seen_urls.add(normalized)
+                matched_sources = matched_sources[:7]
             st.session_state["last_matched_sources"] = matched_sources
-            with st.spinner("SehatCheck is retrieving evidence and evaluating the claim..."):
+            st.session_state["last_local_count"] = len(local_matches)
+            st.session_state["last_online_count"] = len(online_matches)
+            with st.spinner("SehatCheck is evaluating the retrieved evidence..."):
                 try:
                     user_prompt = (
                         f"Requested language: {language}\n\n"
@@ -380,19 +451,31 @@ elif page == "SehatCheck":
         st.markdown("### Fact-check result")
         st.markdown(st.session_state["last_factcheck_result"])
         matched = st.session_state.get("last_matched_sources", [])
+        st.caption(
+            f"Retrieved {st.session_state.get('last_local_count', 0)} local matches and "
+            f"{st.session_state.get('last_online_count', 0)} online results."
+        )
         if matched:
             st.markdown("### Retrieved sources")
             for source in matched:
+                kind = source.get("evidence_type", "reviewed local excerpt")
                 st.markdown(
                     f"- **{source.get('title', 'Untitled')}** — "
-                    f"{source.get('organization', '')} "
-                    f"([open source]({source.get('url', '')}))"
+                    f"{source.get('organization', '')} ({kind}) "
+                    f"([open source]({source.get('url', '')}))\n\n"
+                    f"  {source.get('excerpt', '')}"
                 )
+            st.caption(
+                "Online results are search snippets, not full-page review. Open each "
+                "source and verify its context. Search failure or missing results "
+                "must not be interpreted as evidence."
+            )
         else:
             st.info(
-                "No matching source excerpts were retrieved. The appropriate result "
-                "should be insufficient evidence. Add reviewed excerpts to "
-                "data/health_sources.json to improve coverage."
+                "No matching local excerpts or trusted-domain online snippets were "
+                "retrieved. The appropriate result is insufficient evidence. "
+                "Try a more specific claim or add reviewed excerpts to "
+                "data/health_sources.json."
             )
         st.download_button(
             "Download fact-check as text",
