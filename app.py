@@ -242,7 +242,8 @@ with tab_report:
         prompt = "Explain these laboratory report values in simple educational language. Do not diagnose or prescribe. Explain that reference ranges vary by laboratory and context. Flag values only as outside the ranges explicitly supplied in the report. Recommend discussing results with a qualified health professional. Report:\n" + report_text[:12000]
         if get_secret("AI_BASE_URL") and get_secret("AI_API_KEY") and get_secret("AI_MODEL"):
             with st.spinner("Generating educational explanation..."):
-                result = ai_explain("Explain this report: " + report_text[:4000], [])
+                report_system = "You are an educational laboratory-report explainer. Do not diagnose, prescribe, or recommend changing treatment. Explain only values and reference intervals actually present in the supplied text. State when context is missing and advise discussing results with a qualified health professional."
+                result = call_ai_messages(report_system, prompt)
                 st.markdown(result)
         else:
             st.info("AI is not configured. You can still use SehatCheck. Report explanation requires an optional AI service in this version.")
