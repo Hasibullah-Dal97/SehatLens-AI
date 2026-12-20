@@ -1,36 +1,27 @@
-# SehatLens AI — Open-source MVP
+# SehatLens AI — UI & Accuracy Upgrade
 
-Educational prototype for searching health claims against public biomedical literature and selected public-health sources, with an optional AI explanation layer.
+## Included
+- Sidebar navigation and responsive Streamlit UI
+- CSS motion effects with reduced-motion support
+- English, Urdu and Sindhi explanation language selector
+- SehatCheck search across PubMed, Europe PMC, selected trusted websites and local reviewed JSON entries
+- Relevance screening before sources are shown to the AI
+- Evidence-grounded AI prompt with conservative insufficient-evidence handling
+- ReportSamajh PDF/TXT text extraction and explanation
 
-## Features
-- SehatCheck: Europe PMC + PubMed search and best-effort trusted-site search.
-- Evidence cards with source links and available metadata.
-- Optional AI explanation grounded in retrieved evidence.
-- Search still works without an AI API.
-- ReportSamajh: PDF/TXT text extraction and optional AI explanation.
-- Local JSON knowledge-base viewer.
+## Deploy
+1. Replace the repository's `app.py` with this file.
+2. Replace `requirements.txt`.
+3. Keep your existing `data/health_sources.json` file and other project files.
+4. Commit changes to GitHub. Streamlit Community Cloud should rebuild automatically.
 
-## Deploy with GitHub + Streamlit Community Cloud
-1. Upload `app.py`, `requirements.txt`, and the `data/health_sources.json` file to the root of your GitHub repository. GitHub creates `data/` when the filename is `data/health_sources.json`.
-2. Ensure Streamlit Community Cloud points to `app.py`.
-3. Commit changes. Streamlit will rebuild the app.
-4. AI is optional. If you configure it, add `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` in Streamlit app settings → Secrets. Never commit secrets to GitHub or share them in messages.
-5. Test with fictional examples first.
-
-## Zero-cost design
-The search integrations use public endpoints and open-source libraries without a mandatory paid API key. Public services can impose rate limits, change availability, or have fair-use requirements. Streamlit Community Cloud has a free tier, not a guarantee of unlimited compute. AI explanations are optional and may require a separately available free/local model; no paid AI provider is required for search.
+## Optional AI settings
+Set `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` in Streamlit Secrets. Never commit secrets.
+Search can run without AI settings; AI explanations require a configured compatible service.
 
 ## Important limitations
-- PubMed search results here provide metadata; the app does not fetch every abstract or full text from PubMed.
-- Europe PMC may provide abstracts, not necessarily full text.
-- Trusted-site search uses a third-party search library and may be rate-limited or unavailable.
-- Search-result snippets are not complete evidence reviews.
-- The assessment is not a validated clinical fact-checking system. A human should review the original sources.
-- OCR for scanned PDFs is not included.
-- Knowledge-base viewing is read-only; commit JSON edits to GitHub to persist them.
-
-## Safety
-Educational use only. No diagnosis, treatment recommendations, or prescribing. Use fictional reports in demonstrations. Do not upload identifiable patient information.
-
-## License
-MIT License. Add a LICENSE file with the standard MIT text before public release, and review source/data terms separately.
+- Relevance scoring is a lightweight keyword screen, not semantic retrieval or evidence-quality grading.
+- PubMed search currently displays bibliographic records; Europe PMC may return abstracts.
+- Trusted-site results are search snippets, not full-page reviews.
+- The system cannot guarantee zero hallucinations. Users should open and inspect original sources.
+- This is an educational prototype, not a clinical tool.
