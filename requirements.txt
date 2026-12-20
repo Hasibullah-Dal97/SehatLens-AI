@@ -1,4 +1,4 @@
-streamlit
-requests
-pypdf
+streamlit>=1.36.0
+requests>=2.31.0
+pypdf>=4.2.0
 ddgs>=9.0.0
